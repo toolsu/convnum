@@ -7,6 +7,18 @@ import {
 import { parseDateString } from '../../src/utils/dateParse'
 
 describe('Basic day formatting', () => {
+  test('keeps the UTC day even when the local calendar skipped it', () => {
+    // With TZ=Pacific/Apia, local midnight would roll over to December 31.
+    const days = Date.UTC(2011, 11, 30) / 86400000
+    expect(formatDayString(days, 'Y-M2-D2')).toBe('2011-12-30')
+    expect(formatDayString(days, 'Mf D1, Y')).toBe('December 30, 2011')
+  })
+
+  test('keeps years below 100 in their original century', () => {
+    const days = Date.parse('0080-02-29T00:00:00Z') / 86400000
+    expect(formatDayString(days, 'Y-M2-D2')).toBe('80-02-29')
+  })
+
   test('should format day 0 (1970-01-01) correctly', () => {
     expect(formatDayString(0, 'Y-M1-D1')).toBe('1970-1-1')
     expect(formatDayString(0, 'Y-M2-D2')).toBe('1970-01-01')

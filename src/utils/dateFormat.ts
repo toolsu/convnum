@@ -128,7 +128,15 @@ export function formatDateString(timestamp: number, format: string): string {
   if (isSuffixFormat(format)) {
     return formatSuffixDate(format, year, month, day)
   }
+  return formatSeparatedDate(format, year, month, day)
+}
 
+function formatSeparatedDate(
+  format: string,
+  year: number,
+  month: number,
+  day: number
+): string {
   // Find the separator used in the format - prioritize comma-space
   let separator = ''
   let formatParts: string[]
@@ -216,26 +224,15 @@ export function formatDateString(timestamp: number, format: string): string {
  * @category Date
  */
 export function formatDayString(days: number, format: string): string {
-  // `days` is a UTC day count. Recover the calendar date via UTC, then rebuild
-  // it as a LOCAL-midnight timestamp so formatDateString (which reads local
-  // components) prints the correct day in every timezone, including zones where
-  // 1970-01-01 was in DST. Adding exact 24h multiples to a local base date would
-  // drift by a day across DST boundaries.
+  // Keep the UTC fields. Rebuilding a local date can skip a day (2011-12-30
+  // in Pacific/Apia) or map a year from 0–99 to 1900–1999.
   const utc = new Date(days * 86400000)
-  const local = new Date(
-    utc.getUTCFullYear(),
-    utc.getUTCMonth(),
-    utc.getUTCDate()
-  )
-  const timestamp = local.getTime()
+  const year = utc.getUTCFullYear()
+  const month = utc.getUTCMonth() + 1
+  const day = utc.getUTCDate()
 
   if (isSuffixFormat(format)) {
-    return formatSuffixDate(
-      format,
-      utc.getUTCFullYear(),
-      utc.getUTCMonth() + 1,
-      utc.getUTCDate()
-    )
+    return formatSuffixDate(format, year, month, day)
   }
 
   // Validate that format contains day components
@@ -295,8 +292,7 @@ export function formatDayString(days: number, format: string): string {
     )
   }
 
-  // Use formatDateString to do the actual formatting (it will handle invalid format components)
-  return formatDateString(timestamp, format)
+  return formatSeparatedDate(format, year, month, day)
 }
 
 /**
